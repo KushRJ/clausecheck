@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClauseCheck — contract clause extraction &amp; risk checklist in your browser</title>
+  <meta name="description" content="Paste a contract and ClauseCheck extracts parties, term, renewal, termination, payment, liability cap, indemnity, confidentiality, governing law and more — with source quotes, a missing-clause checklist, a heuristic risk score and a Markdown review memo. Entirely client-side: contracts never leave your browser. Not legal advice.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to ClauseCheck</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="7" fill="#121a2a"/><path d="M10 5h9l5 5v17H10z" fill="none" stroke="#5b9dff" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 5v5h5" stroke="#b18cff" stroke-width="2.2" stroke-linecap="round"/><path d="m13 17 2.4 2.4L20 14.8" fill="none" stroke="#38d9a9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div>
+          <p class="brand-name">ClauseCheck</p>
+          <p class="brand-sub">Contract clause extraction &amp; risk checklist</p>
+        </div>
+      </div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/KushRJ/clausecheck">GitHub</a>
+        <a href="https://kushrj.github.io">Portfolio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">Read the contract <span class="grad">before it reads you.</span></h1>
+      <p class="lede">
+        Paste a contract — or load one of the bundled fictional samples — and ClauseCheck pulls out
+        the parties, effective date, term, renewal, termination, payment terms, liability cap,
+        indemnity, confidentiality period, governing law, notice, IP ownership and data-protection
+        clauses. Each extraction carries a confidence score and the exact source quote, a checklist
+        flags expected clauses that are missing or unusual, and a documented heuristic turns the
+        findings into a risk score with a full breakdown.
+      </p>
+      <p class="badges">
+        <span class="badge badge-accent">Pattern-based extraction in your browser — no server, no API keys</span>
+        <span class="badge">Your contract never leaves this tab</span>
+        <span class="badge">Honestly labelled: regex + heuristics, not an LLM</span>
+      </p>
+      <p class="disclaimer" role="note">
+        <strong>⚠ Not legal advice — first-pass extraction only, have a lawyer review.</strong>
+        ClauseCheck is a triage aid that surfaces clauses and gaps; it does not interpret legal
+        effect, and a clause it calls “present” may still be unenforceable or one-sided.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="input-heading">
+      <div class="panel-head">
+        <h2 id="input-heading">1 · Contract</h2>
+        <p id="input-status" class="muted" role="status">Loading the bundled sample contracts…</p>
+      </div>
+
+      <h3 class="subhead">Load a fictional sample</h3>
+      <div id="sample-buttons" class="sample-grid"></div>
+
+      <div class="data-grid">
+        <div>
+          <label for="contract-text">…or paste contract text</label>
+          <textarea id="contract-text" rows="12" spellcheck="false"
+            placeholder="MASTER SERVICES AGREEMENT&#10;&#10;This Agreement is entered into by and between Example Pvt. Ltd. (&quot;Customer&quot;) and Vendor Inc. (&quot;Provider&quot;). The Effective Date is 1 January 2027. The initial term shall be two (2) years. …"></textarea>
+          <div class="btn-row">
+            <button type="button" id="analyze" class="btn">Extract clauses</button>
+            <button type="button" id="clear" class="btn btn-ghost">Clear</button>
+          </div>
+        </div>
+        <div>
+          <label for="contract-file">…or upload a text file (.txt, .md)</label>
+          <input type="file" id="contract-file" accept=".txt,.md,text/plain,text/markdown">
+          <p class="hint">Read locally with the File API — nothing is uploaded anywhere. PDFs and scans
+          must be converted to text first; there is no OCR in this static demo.</p>
+          <p class="hint"><strong>Privacy:</strong> all analysis is client-side in this tab. No network
+          calls, no storage, no tracking, no API keys. Closing the tab discards everything.</p>
+        </div>
+      </div>
+      <p id="error-box" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="panel" id="results-panel" aria-labelledby="results-heading" hidden>
+      <div class="panel-head">
+        <h2 id="results-heading">2 · Review</h2>
+        <div class="btn-row">
+          <button type="button" id="export-md" class="btn btn-ghost">Export Markdown memo</button>
+          <button type="button" id="export-json" class="btn btn-ghost">Export JSON</button>
+        </div>
+      </div>
+      <p id="results-status" class="muted" role="status"></p>
+
+      <h3 class="subhead">Key facts</h3>
+      <div id="key-facts" class="kpi-grid"></div>
+
+      <div class="review-grid">
+        <div>
+          <h3 class="subhead">Risk score <span class="muted">(documented heuristic)</span></h3>
+          <div id="risk-panel"></div>
+        </div>
+        <div>
+          <h3 class="subhead">Clause checklist</h3>
+          <ul id="checklist" class="checklist"></ul>
+        </div>
+      </div>
+
+      <h3 class="subhead">Clause cards</h3>
+      <div class="filter-row">
+        <div>
+          <label for="clause-search">Search clauses</label>
+          <input type="search" id="clause-search" placeholder="e.g. liability, notice, India…">
+        </div>
+        <div>
+          <label for="clause-status">Filter by status</label>
+          <select id="clause-status">
+            <option value="all">All statuses</option>
+            <option value="present">Present</option>
+            <option value="missing">Missing</option>
+            <option value="unusual">Unusual</option>
+            <option value="not_applicable">Not applicable</option>
+          </select>
+        </div>
+      </div>
+      <p id="filter-status" class="muted" role="status"></p>
+      <div id="clause-cards" class="card-grid"></div>
+      <p id="no-cards" class="empty" hidden>No clauses match that search and filter. Try clearing the search.</p>
+    </section>
+
+    <p id="empty-state" class="empty" hidden>
+      No contract analysed yet. Load a sample above, paste contract text, or upload a .txt/.md file.
+    </p>
+
+    <section class="panel" aria-labelledby="how-heading">
+      <h2 id="how-heading">How it works — and its limits</h2>
+      <div class="how-grid">
+        <div>
+          <h3>Extraction</h3>
+          <p>Keyword-sentence search plus dedicated parsers for parties, dates, money amounts
+          (USD 120,000 · ₹50,00,000 · $1.5 million) and durations (“thirty (30) days”,
+          “seventy-two (72) hours”). Confidence reflects how the value was found, and every
+          clause card expands to the exact source quote so you can verify it in seconds.</p>
+        </div>
+        <div>
+          <h3>Checklist &amp; risk score</h3>
+          <p>Expected clauses depend on the detected document type — an NDA is not penalised for
+          having no payment terms. Missing clauses score 12/6/3 points (high/medium/low
+          severity), unusual clauses 15/8/4, plus aggravators such as uncapped liability (+10),
+          an uncapped indemnity (+8) or auto-renewal with a ≤30-day opt-out (+8), capped at 100.
+          The breakdown is always shown; the score is a triage heuristic, not a legal judgement.</p>
+        </div>
+        <div>
+          <h3>Honest limits</h3>
+          <p>This is pattern-based extraction, not an LLM and not a lawyer. Unusual wording can be
+          missed, defined terms and cross-references (“subject to Section 9”) are not resolved,
+          and schedules/annexures pasted out of order can confuse it. Treat every “missing” as
+          “not found by these patterns” and verify against the document.</p>
+        </div>
+      </div>
+      <p class="disclaimer" role="note">
+        <strong>⚠ Not legal advice — first-pass extraction only, have a lawyer review</strong>
+        before signing, renewing or terminating anything based on this output.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Built by <a href="https://kushrj.github.io">Kush Jain</a> · Data Scientist, production GenAI ·
+    <a href="https://github.com/KushRJ/clausecheck">Source on GitHub</a> · MIT licensed ·
+    Sample contracts are fictional.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
