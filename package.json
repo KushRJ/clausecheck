@@ -1,0 +1,12 @@
+{
+  "name": "clausecheck",
+  "version": "1.0.0",
+  "description": "Zero-cost static contract clause extractor: parties, term, renewal, termination, payment, liability cap, indemnity, confidentiality, governing law and more, with source quotes, a missing-clause checklist, a heuristic risk score and Markdown/JSON export — entirely client-side. Not legal advice.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
